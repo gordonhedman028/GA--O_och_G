@@ -212,9 +212,10 @@ class App:
         self.tb_m = tbox(0.30, "Massa  ")
         self.tb_x = tbox(0.25, "Position  ")
         self.tb_v = tbox(0.20, "Hastighet  ")
-        self.tb_m.on_submit(self.on_edit)
-        self.tb_x.on_submit(self.on_edit)
-        self.tb_v.on_submit(self.on_edit)
+        # Each textbox updates only its own initial-value field.
+        self.tb_m.on_submit(lambda _: self.on_edit("mass"))
+        self.tb_x.on_submit(lambda _: self.on_edit("position"))
+        self.tb_v.on_submit(lambda _: self.on_edit("velocity"))
         f.text(0.73, 0.15, "Skriv n tal separerade med kommatecken\n(t.ex. 1, 0, 0, 0) och tryck Enter.",
                fontsize=8, color="#aaaaaa")
 
@@ -303,18 +304,27 @@ class App:
         self.sel = int(val) - 1
         self.sync_boxes()
 
-    def on_edit(self, _):
+    def on_edit(self, field):
         i, n, s = self.sel, self.n, self.sim
+
         try:
-            mass = float(self.tb_m.text)
-            if mass <= 0:
-                raise ValueError("Massan måste vara > 0")
-            s.m0[i] = mass
-            s.x0[i] = parse_vec(self.tb_x.text, n)
-            s.v0[i] = parse_vec(self.tb_v.text, n)
+            if field == "mass":
+                mass = float(self.tb_m.text)
+                if mass <= 0:
+                    raise ValueError("Massan måste vara > 0")
+                s.m0[i] = mass
+
+            elif field == "position":
+                s.x0[i] = parse_vec(self.tb_x.text, n)
+
+            elif field == "velocity":
+                s.v0[i] = parse_vec(self.tb_v.text, n)
+
         except ValueError as e:
             self.status.set_text(f"Ogiltigt värde: {e}")
             return
+
+        self.status.set_text("")
         self.apply_ic()
 
     # animation
